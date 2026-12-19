@@ -18,6 +18,8 @@ sandbox VM は sbx の持ち物で、sbxr が触れる手段は sbx の CLI だ�
 
 アクターは利用者だけである。repo 宣言の作者は sbxr に目的を持たないので、アクターではなく untrusted な入力の出所として扱う（確認プロンプトの根拠）。VM 内の agent は sbxr と接しない。host の agent が sbxr の案内で設定を書くとき（UC9）も、agent は利用者の代わりに CLI を叩くだけで、sbxr と接するのは guide・doctor・plan の出力だけである（decision/0013・0030）。
 
+見直し条件: 置かない（実行の記録からは、どの資材を sbxr の管理下に置くべきかを判断できない）。
+
 ## 相手 × 経由 × 方向
 
 | 相手 | 境界 | 経由 | 方向 | やり取りするもの |
@@ -102,9 +104,13 @@ sbxr から見た 1 つの sandbox VM の状態。正本は [statechart.puml](st
 - 作り直し: 宣言の変更を反映するのに stop → destroy → create の 3 コマンドが要る。→ [decision/0026](decision/0026-recreate-command.md)
 - 立ち上げた後の作業の開始: 準備（init・boot）の後に agent や script を始める仕組みが無く、利用者が VM に入って自分で起動している。→ [decision/0028](decision/0028-run-and-attach-after-create-and-start.md)
 
+見直し条件: 各課題から参照する決定の「覆す条件」または「見直し条件」に従う。
+
 ## 未実測の前提
 
-実装の前に実 sbx で確かめる。確かめられなければ、該当する決定を見直す。
+実装の前に実 sbx で確かめる。
+
+見直し条件: 前提を実 sbx で確かめられなければ、該当する決定を見直す。
 
 1. sbxenv.yaml で template（image）を指定できるか。`sbx env --help`（v0.45.1）に記述が無い。できなければ、#13 は作成の経路（ADR 0006 の `sbx env create`）から見直す
 2. clone 方式（`workspace.clone: true`）の VM 内の repo の origin が、host 側 repo の origin URL を指すか。指さなければ、VM からの push が成り立たない

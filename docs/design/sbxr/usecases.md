@@ -47,6 +47,8 @@ sbxr の外での起動（sbx exec・herdr の再接続）は、ユースケー�
 - 2b. origin を読めない: sbxr は警告し（VM の git で ssh 形を https に書き換えないだけ）、3 へ
 - 4a. 作成済みの VM が無い（未作成・作成途中・別出所）: sbxr は drift を見せずに終える
 
+見直し条件: drift の比較対象は [decision/0008](decision/0008-record-secret-key-and-vars.md) の「覆す条件」に従う。
+
 ## UC2 repo から sandbox VM を作る
 
 - Primary Actor: 利用者
@@ -102,6 +104,8 @@ sbxr の外での起動（sbx exec・herdr の再接続）は、ユースケー�
 - 9f. run を始められない: VM は作成済みとして残り、sbxr は非 0 で終える
 - 9g. `--attach`: sbxr は最後に、VM 内の作業ツリーで agent の対話 session に入る。利用者が抜けても VM は動いたままにする
 
+見直し条件: container からの egress 自己検証は [decision/0031](decision/0031-egress-self-check-from-container-in-vm.md#見直し条件) の「見直し条件」に従う。
+
 ## UC3 sandbox VM を止める
 
 - Primary Actor: 利用者
@@ -131,6 +135,8 @@ sbxr の外での起動（sbx exec・herdr の再接続）は、ユースケー�
 - 4a. VM を止められない: sbxr は herdr machine を有効に戻して止まる（VM は動いたままなので、herdr から見失わせない）
 - 4b. VM が既に止まっている（外部停止の後など）: sbxr は VM に触れずに「止まっている」と示し、3 で無効にしたなら 5 を行う（herdr が VM を起こし直さないよう、無効化は止まっていても行う。decision/0010）
 - 5a. 止めた VM が作成途中: sbxr は「止めた」と示した後に、`sbxr start` でなく、destroy で片付けてから create で作る手順を示す（start は作成途中の VM を拒む。UC10 の 2b）。3a・3c の経路でもこの手順を示す（作成途中の VM に勧める操作は destroy だけで、herdr の状態に依らない。decision/0025・0029）
+
+見直し条件: 停止中の VM の herdr machine を無効にする条件は [decision/0010](decision/0010-stop-of-a-stopped-vm-disables-herdr.md) の「覆す条件」に従う。
 
 ## UC4 sandbox VM を撤去する
 
@@ -167,6 +173,8 @@ sbxr の外での起動（sbx exec・herdr の再接続）は、ユースケー�
 
 却下: 撤去の前に停止中の VM を起こし、origin に push していない commit と変更を検査する。理由: 作業の保全は目的に無く、利用者が VM の中から origin へ push すれば残せる（decision/0023）。
 
+見直し条件: 置かない（撤去の記録からは、利用者が VM 内の作業を残したかったかを判断できない）。
+
 ## UC5 全 VM 共通の egress 許可を宣言に揃える
 
 - Primary Actor: 利用者
@@ -190,6 +198,8 @@ sbxr の外での起動（sbx exec・herdr の再接続）は、ユースケー�
 - 2a. 宣言が不正: sbxr は止まる
 - 4a. 途中で失敗した: sbxr は、そこまでに行った変更を見せて止まる
 - 5a. 読み直しても一致しない: sbxr は止まる
+
+見直し条件: 置かない（同期した rule の件数からは、利用者が管理を任せたい範囲を判断できない）。
 
 ## UC6 secret の値を登録する
 
@@ -217,6 +227,8 @@ sbxr の外での起動（sbx exec・herdr の再接続）は、ユースケー�
 - 3b. 端末が無いか、値が空: sbxr は止まる
 - 4a. 能力が違う（拒否されるべき権限が通る、Contents を読めない）: sbxr は書かずに止まる
 - 5a. secret ファイルの mode が 0600 でない: sbxr は止まる
+
+見直し条件: 置かない（登録の記録からは、利用者が token に必要とする権限を判断できない）。
 
 ## UC7 宣言の変更を反映する
 
@@ -255,6 +267,8 @@ sbxr の外での起動（sbx exec・herdr の再接続）は、ユースケー�
 
 却下: 宣言の変更を sbxr が自動で反映する。理由: 利用者の確認なしに VM 内の変更が失われる（decision/0026）。
 
+見直し条件: 作り直しのコマンドは [decision/0026](decision/0026-recreate-command.md#見直し条件) の「見直し条件」に従う。
+
 ## UC8 設定と host の前提を診断する
 
 - Primary Actor: 利用者（AI に設定を書かせるときは、host の agent が利用者の代わりに実行する）
@@ -291,6 +305,8 @@ sbxr の外での起動（sbx exec・herdr の再接続）は、ユースケー�
 
 却下: 環境の検査に host の docker の項目を足す。理由: host に docker が無ければ sbx が builder sandbox で kit を build するので、create は止まらない。止まりうるのは、docker が PATH にあり daemon に繋がらず、kit の build cache も無いときだけで、doctor は cache の有無を判定できない。検査の対象を create が止まる条件に揃えられない（decision/0012。実測は system.md の 2026-11-17 の #116）。その失敗では、sbx の error が daemon の起動を確かめるよう示す。見直し条件: 置かない（create が docker への接続で失敗した件数は、実行の記録から数えられない。見直す引き金は system.md の未実測の前提 13 に置く）
 
+見直し条件: 診断と plan の役割分担は [decision/0012](decision/0012-doctor-checks-every-declaration-and-host-prerequisite.md) の「覆す条件」に従う。
+
 ## UC9 AI に設定を書かせる
 
 - Primary Actor: 利用者（host の agent に頼む）
@@ -322,6 +338,8 @@ sbxr の外での起動（sbx exec・herdr の再接続）は、ユースケー�
 却下: sbxr が agent を呼んで設定を生成する（`sbxr init` など）。理由: 汎用 CLI が agent を subprocess で呼ぶのは標準的でなく、どの agent をどの権限で呼ぶかを CLI が決めることになる（decision/0013）。
 
 却下: 案内を skill として repo に置き、利用者が別に入れる。理由: binary だけでは agent が設定の書き方を知れず、skill の版が binary の schema とずれうる（decision/0030）。
+
+見直し条件: 案内の配り方は [decision/0030](decision/0030-config-authoring-guide-embedded-in-binary.md#見直し条件) の「見直し条件」に従う。
 
 ## UC10 止めた sandbox VM を起こし直す
 
