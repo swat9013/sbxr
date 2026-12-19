@@ -83,7 +83,7 @@ sbxr から見た 1 つの sandbox VM の状態。正本は [statechart.puml](st
 
 - 管理外と別出所は状態にせず、どのイベントでも触らずに止まる guard として扱う
 - herdr machine の登録・無効化・有効化・解除と、create・start の終わりに VM の中を確かめることと run を始めることと、start で起動時の処理の結果を読み、失敗か時間切れを示すことは、遷移の action として書く
-- (B2) 作成済みの停止中・稼働中の VM では、start が VM 内の作業ツリーの path を確定できたかを guard にする（UC10 の 2e）
+- (B2) 停止中・稼働中の VM への start で、作業ツリーの path を確定できずに拒否する guard は git URL の VM にだけ適用する（UC10 の 2e）
 - recreate は新しいイベントにせず、stop → destroy → create を続けて起こすものとして扱う（decision/0026）
 - plan・policy sync・secret setup・doctor は VM の状態を変えないので、イベントに含めない
 

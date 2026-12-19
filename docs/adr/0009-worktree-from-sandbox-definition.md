@@ -7,9 +7,15 @@ git URL は sandbox VM の出所を識別する。VM 内の作業ツリーの pa
 ## Runtime の契約
 
 - [UC10](../design/sbxr/usecases.md#uc10-止めた-sandbox-vm-を起こし直す) の手順 2 で、Runtime は対象の名前と状態ディレクトリを受け、作成時の VM 内の作業ツリーの絶対 path か、確定できない理由を返す。VM を起こす必要はない。
-- Sbx adapter は状態ディレクトリの `sbxenv.yaml` の `name` を照合し、`workspace.path` を読む。定義の欠損・読み取り失敗、名前の不一致、空や相対 path、末尾が `sbxr/repos/<対象の名前>` と一致しない path は失敗とする。現在の cache root との一致や host 上の clone の存在は求めない。
+- Sbx adapter は状態ディレクトリの `sbxenv.yaml` を読む。ファイルの欠損・読み取り失敗、YAML の破損、`name` と対象の名前の不一致は失敗とする。
+- `workspace.path` は create が書く正規化済みの絶対 path に限る。空、相対 path、NUL を含む値、`filepath.Clean` で文字列が変わる値は拒否する。末尾の 3 要素は順に `sbxr`、`repos`、対象の名前と完全に一致する必要がある。
+- 例えば `/A/missing/../sbxr/repos/app` は、正規化すれば妥当な形になるが、元の値のままでは途中のディレクトリをたどれない場合がある。補正せずに失敗を返す。現在の cache root との一致や host 上の clone の存在は求めない。
 - この path の用途は VM 内の作業場所の指定に限る。host の削除対象の決定には使わない。
 - 実行基盤の定義の形式は adapter の内側に保つ（[ADR 0006](0006-assets-written-to-per-sandbox-state-dir.md)）。in-memory の adapter でも定義から同じ値を返し、契約を共通の test で確かめる（[ADR 0005](0005-sbx-only-runtime-behind-interface.md)）。
+
+## 定義の復元
+
+状態ディレクトリには、その VM を作ったときの定義が残っていると仮定する。出所の照合は別 repo の取り違えを防ぐが、出所を残したまま同名の別 VM の定義だけを戻した場合、名前と path の検査では由来を区別できない。元の定義を入手できない場合の復元は保証しない。
 
 ## 記録の互換性
 

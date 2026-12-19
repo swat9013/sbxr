@@ -354,8 +354,9 @@ sbxr の外での起動（sbx exec・herdr の再接続）は、ユースケー�
 
 1. 利用者が VM の起こし直しを求める
 2. sbxr が、sbxr の作った VM で、作成済みであることを確かめる
-   1. sbxr は停止中・稼働中のどちらでも、VM 内の作業ツリーの path を確定する（git URL なら作成時の定義、ローカル path なら照合済みの出所。decision/0037）
-   2. sbxr は 5b2 の workspace を開き直す段、6 の run、6c の対話 session に、ここで確定した同じ path を使う（decision/0036）
+   1. sbxr は出所が一致した作成済みの VM が停止中か稼働中なら、VM 内の作業ツリーの path を確定する（git URL なら作成時の定義、ローカル path なら照合済みの出所。decision/0037）
+   2. sbxr は path の確定後に、旧版の定義による判定を含む herdr 連携の前提を確かめる（2e を 2d より先に判定する）
+   3. sbxr は 5b2 の workspace を開き直す段、6 の run、6c の対話 session に、ここで確定した同じ path を使う（decision/0036）
 3. sbxr が VM を起こし、その回の VM の起動時の処理（boot の再生を含む）が終わったことを確かめる
 4. sbxr が、VM の中で agent と Docker が使えることを確かめる
 5. sbxr が herdr machine を有効に戻し、herdr の pane で agent を起動できることを確かめる
@@ -371,9 +372,10 @@ sbxr の外での起動（sbx exec・herdr の再接続）は、ユースケー�
 - 2e. git URL から作成済みの VM（停止中・稼働中）で作成時の path を確定できない（decision/0038）
   - 2e1. sbxr は VM と herdr machine の状態を変えない
   - 2e2. sbxr は 3 以降を中止する
-  - 2e3. sbxr は確定できなかった理由を示す
-  - 2e4. sbxr は同じ VM の作成時の定義を状態ディレクトリに復元して start を再試行する手順を示す
-  - 2e5. sbxr は非 0 で終える
+  - 2e3. sbxr は確定できなかった理由と対象の定義ファイルの場所を示す
+  - 2e4. sbxr は、この VM を作ったときの定義だと確認できる場合に限り、その定義を状態ディレクトリに戻して start を再試行するよう案内する
+  - 2e5. sbxr は現在のキャッシュの場所や同名の別 VM の定義で補わないよう注意を促す
+  - 2e6. sbxr は非 0 で終える
 - 3a. VM が既に稼働している（外部起動の後など）: sbxr は VM を起こさずに「動いている」と示し、今動いている VM を起こした回の起動時の処理が終わったことを確かめてから 4 へ（失敗か待つ間に終わらなければ 3c。decision/0033）
 - 3b. VM を起こせない: sbxr は止まる（VM は停止中のまま）
 - 3c. 起動時の処理が失敗したか、待つ間に終わらない: sbxr は下の 3c1・3c2 のものと、復旧手順を 2 つ並べて示し、非 0 で終える（VM は稼働中のまま。4〜6 を行わない。decision/0033）。復旧手順は、VM の中の一時的な状態が原因なら stop → start で起こし直す、宣言（boot 等）を直したなら `sbxr recreate` で作り直す（UC2 の 7a と同じ）
@@ -384,7 +386,8 @@ sbxr の外での起動（sbx exec・herdr の再接続）は、ユースケー�
 - 5b. herdr machine の登録が無い（利用者が手で解除した等）
   - 5b1. sbxr は登録し直す手順を示す（decision/0032）
   - 5b2. sbxr は手順の末尾に、2 で確定した path を `--cwd` に指定して最初の workspace を開き直す段を含める（decision/0015・0036）
-  - 5b3. sbxr は非 0 で終える
+  - 5b3. 停止中から起こした VM に run の宣言があれば、sbxr は未開始の run を登録の復旧後に stop → start で始める手順を示す
+  - 5b4. sbxr は非 0 で終える
 - 5c. herdr machine を有効に戻せないか、pane で agent を起動できない: sbxr は成り立たなかった項目を示して非 0 で終える（VM は稼働中のまま）
 - 6a. 作成時の宣言に run が無いか、VM が既に稼働していた（3a）: sbxr は何も始めない（動いている run を二重に始めない）
 - 6b. run を始められない: sbxr は非 0 で終える（VM は稼働中のまま）
