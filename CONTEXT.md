@@ -116,7 +116,7 @@ _Avoid_: placeholder 注入（旧称。host 指定だけを指して使われた
 ### VM 内の構成
 
 **VM 内の作業ツリー**:
-sandbox VM 内の agent が作業する repo の置き場。投入方式によらず、host 側 repo（git URL なら cache clone）と同じ path にある。利用者が VM に入ったときの作業の起点。
+sandbox VM 内の agent が作業する repo の置き場。投入方式によらず、create 時の host 側 repo（git URL ならその時点の cache clone）と同じ path にある。利用者が VM に入ったときの作業の起点。
 _Avoid_: workspace（sbx の用語、image の既定 cwd `~/workspace` と紛れる）, repo の root
 
 **agent runtime profile**:

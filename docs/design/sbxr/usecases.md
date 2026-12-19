@@ -336,6 +336,8 @@ sbxr の外での起動（sbx exec・herdr の再接続）は、ユースケー�
 
 1. 利用者が VM の起こし直しを求める
 2. sbxr が、sbxr の作った VM で、作成済みであることを確かめる
+   1. sbxr は停止中・稼働中のどちらでも、VM 内の作業ツリーの path を確定する（git URL なら作成時の定義、ローカル path なら照合済みの出所。decision/0037）
+   2. sbxr は 5b2 の workspace を開き直す段、6 の run、6c の対話 session に、ここで確定した同じ path を使う（decision/0036）
 3. sbxr が VM を起こし、その回の VM の起動時の処理（boot の再生を含む）が終わったことを確かめる
 4. sbxr が、VM の中で agent と Docker が使えることを確かめる
 5. sbxr が herdr machine を有効に戻し、herdr の pane で agent を起動できることを確かめる
@@ -348,6 +350,12 @@ sbxr の外での起動（sbx exec・herdr の再接続）は、ユースケー�
 - 2b. 作成途中の VM か VM 消失: sbxr は destroy を促して止まる
 - 2c. 同じ名前の VM が管理外か別出所: sbxr は触らずに止まる
 - 2d. herdr 連携を有効にして作った VM で、host に herdr が無い: sbxr は VM に触れずに止まる
+- 2e. git URL から作成済みの VM（停止中・稼働中）で作成時の path を確定できない（decision/0038）
+  - 2e1. sbxr は VM と herdr machine の状態を変えない
+  - 2e2. sbxr は 3 以降を中止する
+  - 2e3. sbxr は確定できなかった理由を示す
+  - 2e4. sbxr は同じ VM の作成時の定義を状態ディレクトリに復元して start を再試行する手順を示す
+  - 2e5. sbxr は非 0 で終える
 - 3a. VM が既に稼働している（外部起動の後など）: sbxr は VM を起こさずに「動いている」と示し、今動いている VM を起こした回の起動時の処理が終わったことを確かめてから 4 へ（失敗か待つ間に終わらなければ 3c。decision/0033）
 - 3b. VM を起こせない: sbxr は止まる（VM は停止中のまま）
 - 3c. 起動時の処理が失敗したか、待つ間に終わらない: sbxr は下の 3c1・3c2 のものと、復旧手順を 2 つ並べて示し、非 0 で終える（VM は稼働中のまま。4〜6 を行わない。decision/0033）。復旧手順は、VM の中の一時的な状態が原因なら stop → start で起こし直す、宣言（boot 等）を直したなら `sbxr recreate` で作り直す（UC2 の 7a と同じ）
@@ -355,10 +363,15 @@ sbxr の外での起動（sbx exec・herdr の再接続）は、ユースケー�
   - 3c2. 待つ間に終わらない: sbxr は待った上限と、その回の log の最後の行と、VM 内の log の場所を示し、VM の中で処理が続いているかもしれないと添える
 - 4a. agent か Docker が使えない: sbxr は成り立たなかった項目を示して非 0 で終える（VM は稼働中のまま）
 - 5a. herdr 連携を有効にせずに作った VM: 5 を行わない
-- 5b. herdr machine の登録が無い（利用者が手で解除した等）: sbxr は登録し直す手順を示して非 0 で終える。手順は、登録の後に最初の workspace を VM 内の作業ツリーで開き直す段まで含む（手で登録し直した server は最初の workspace を作業ツリーの外で作る。decision/0015・0032）
+- 5b. herdr machine の登録が無い（利用者が手で解除した等）
+  - 5b1. sbxr は登録し直す手順を示す（decision/0032）
+  - 5b2. sbxr は手順の末尾に、2 で確定した path を `--cwd` に指定して最初の workspace を開き直す段を含める（decision/0015・0036）
+  - 5b3. sbxr は非 0 で終える
 - 5c. herdr machine を有効に戻せないか、pane で agent を起動できない: sbxr は成り立たなかった項目を示して非 0 で終える（VM は稼働中のまま）
 - 6a. 作成時の宣言に run が無いか、VM が既に稼働していた（3a）: sbxr は何も始めない（動いている run を二重に始めない）
 - 6b. run を始められない: sbxr は非 0 で終える（VM は稼働中のまま）
 - 6c. `--attach`: sbxr は最後に、VM 内の作業ツリーで agent の対話 session に入る
 
 却下: create が停止中の VM を起こす。理由: 作成済みの VM への create は drift の報告で、同じコマンドに 2 つの意味が付く（decision/0025）。
+
+見直し条件: 作業場所の決定と中止の条件は [decision/0036](decision/0036-start-uses-original-worktree.md#見直し条件)・[decision/0037](decision/0037-worktree-from-sandbox-definition.md#見直し条件)・[decision/0038](decision/0038-start-requires-known-worktree.md#見直し条件) の「見直し条件」に従う。

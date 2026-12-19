@@ -53,11 +53,14 @@ port は変動性（取り替えの起きやすさ）で決める。
 
 - **Runtime だけを port にする**。実行基盤は差し替えが見込まれ（ADR 0005: microsandbox など）、sbx 自体も experimental な `sbx env` に依存している
 - Runtime へは sbx の引数を素通ししない。CLI が要る flag（`--force`・`--yes`・`--workspace` など）を自分で定義し、adapter が実行基盤の引数へ変換する（ADR 0005）
+- (B1) git URL の VM の start では、Runtime が状態ディレクトリの定義に基づいて、対象の VM 内の作業ツリーの絶対 path か、確定できない理由を返す（[ADR 0009](../../adr/0009-worktree-from-sandbox-definition.md)）
 - host の herdr は port にしない。差し替えれば herdr 連携という機能ごと別物になる。interface は test の継ぎ目で、取り替えの境界ではない
 - git hosting と GitHub API は port にしない。相手が固定で、継ぎ目は test 用
 - kit dispatcher の log の文面は、sbx v0.45.1 の VM の `/etc/durable-startup.d/run.sh` に合わせた約束である。実行基盤を替えれば一緒に変わるので、Runtime の内側に置く。env 定義の schema と kit の参照も同じ理由で Runtime の内側に置き、Runtime は作る内容を domain の言葉で受け取る（decision/0009）。sbx が host の skills store を VM の agent の skills ディレクトリへ共有する仕組みと、それを切る env 定義の key（`sandboxOptions.skills`）も sbx 固有の約束なので Runtime の内側に置く。domain は作る内容で「host の skills を持ち込まない」を頼むだけにする（decision/0017）
 - template を指定する env 定義には `pullPolicy: never` を書く。template は local の image store にしか無く、その名前を registry へ問い合わせさせない。cache 層の無い宣言では template も `pullPolicy` も書かない。env 定義の key なので Runtime の内側に置く
 - sbx から sbxr への着信接続は無い。kit は bash で完結し、sbxr を呼ばない。ADR 0006 の「lifecycle から呼ぶ処理は `sbxr` の隠しサブコマンドにする」は実装していない（ADR 0006 にその旨を追記してある）
+
+見直し条件: B1 の境界には置かない（実行の記録からは定義を読む責務の置き場を評価できない）。
 
 ## 状態機械
 
@@ -78,12 +81,15 @@ sbxr から見た 1 つの sandbox VM の状態。正本は [statechart.puml](st
 
 - 管理外と別出所は状態にせず、どのイベントでも触らずに止まる guard として扱う
 - herdr machine の登録・無効化・有効化・解除と、create・start の終わりに VM の中を確かめることと run を始めることと、start で起動時の処理の結果を読み、失敗か時間切れを示すことは、遷移の action として書く
+- (B2) 作成済みの停止中・稼働中の VM では、start が VM 内の作業ツリーの path を確定できたかを guard にする（UC10 の 2e）
 - recreate は新しいイベントにせず、stop → destroy → create を続けて起こすものとして扱う（decision/0026）
 - plan・policy sync・secret setup・doctor は VM の状態を変えないので、イベントに含めない
 
 却下: VM と herdr machine の 2 枚の状態機械。理由: herdr machine の状態は VM の遷移の action として変わるだけで、独立したイベントを持たない（herdr の再接続は VM の外部起動として現れる）。2 枚にすると、同期を note でしか縛れない。
 
 却下: 状態ディレクトリの有無と VM の稼働状態の直積。理由: 管理外と別出所が状態に入り、どのイベントでも「触らない」の uncovered 宣言で埋まる。
+
+見直し条件: B2 は [decision/0038](decision/0038-start-requires-known-worktree.md#見直し条件) の「見直し条件」に従う。
 
 ## 解こうとしている構造課題
 
