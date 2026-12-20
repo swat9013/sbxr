@@ -204,17 +204,19 @@ var transitions = []transition{
 	{from: stateStopped, event: eventStop, to: stateStopped, then: disablesTheHerdrMachineWithoutTouchingTheVM},
 	{from: stateVMGone, event: eventStop, to: stateVMGone, refused: true, then: touchesNoVM},
 
-	// --- start (decision/0025) ---
+	// --- start (decision/0025, 0036, 0038) ---
 	{from: stateAbsent, event: eventStart, to: stateAbsent, refused: true, then: touchesNoVM},
 	{from: stateIncompleteStopped, event: eventStart, to: stateIncompleteStopped, refused: true, then: touchesNoVM},
 	{from: stateIncompleteRunning, event: eventStart, to: stateIncompleteRunning, refused: true, then: touchesNoVM},
-	{from: stateRunning, event: eventStart, arrange: disableTheHerdrMachine, to: stateRunning, then: func(t *testing.T, w *world) {
+	{from: stateRunning, event: eventStart, guard: "git URL の定義から作業ツリーの path を確定できない", to: stateRunning, refused: true, unimplemented: "#160"},
+	{from: stateRunning, event: eventStart, guard: "作業ツリーの path を確定", arrange: disableTheHerdrMachine, to: stateRunning, then: func(t *testing.T, w *world) {
 		enablesTheHerdrMachineWithoutTouchingTheVM(t, w)
 		startsNoRun(t, w)
 	}, pending: "herdr の pane で agent を起動できることを確かめるのは #138"},
-	{from: stateStopped, event: eventStart, guard: "VM を起こせた", to: stateRunning, then: startsTheVMEnablesTheHerdrMachineAndStartsTheRun,
+	{from: stateStopped, event: eventStart, guard: "git URL の定義から作業ツリーの path を確定できない", to: stateStopped, refused: true, unimplemented: "#160"},
+	{from: stateStopped, event: eventStart, guard: "作業ツリーの path を確定し VM を起こせた", to: stateRunning, then: startsTheVMEnablesTheHerdrMachineAndStartsTheRun,
 		pending: "herdr の pane で agent を起動できることを確かめるのは #138"},
-	{from: stateStopped, event: eventStart, guard: "VM を起こせない", arrange: failStart, to: stateStopped, refused: true, then: leavesTheHerdrMachineDisabled},
+	{from: stateStopped, event: eventStart, guard: "作業ツリーの path を確定したが VM を起こせない", arrange: failStart, to: stateStopped, refused: true, then: leavesTheHerdrMachineDisabled},
 	{from: stateVMGone, event: eventStart, to: stateVMGone, refused: true, then: touchesNoVM},
 
 	// --- destroy ---
